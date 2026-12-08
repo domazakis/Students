@@ -270,8 +270,27 @@ function mergeLessonInfo(at){
       }
     });
     if(changed) localStorage.setItem(LS_DATA, JSON.stringify(data));
+    return changed;
   }).catch(function(){});
 }
+
+/* Στο άνοιγμα και στην επιστροφή στην εφαρμογή φέρνουμε μόνο τον αριθμό μαθημάτων.
+   Δεν ανεβάζει τίποτα και δεν αγγίζει άλλο πεδίο. */
+function refreshLessonInfo(){
+  accessToken().then(function(at){
+    if(!at) return;
+    return mergeLessonInfo(at).then(function(changed){
+      if(!changed) return;
+      if(!openId){ if(!adding) render(); return; }
+      /* Σε ανοιχτή καρτέλα αλλάζει μόνο η γραμμή του αριθμού, για να μη χαθεί το πληκτρολόγιο. */
+      var s=student(openId), el=document.querySelector(".lesson-hd");
+      if(s && el) el.textContent=s.lessonInfo||"";
+    });
+  }).catch(function(){});
+}
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState==="visible") refreshLessonInfo();
+});
 
 function syncNow(manual){
   if(syncState==="busy") return;
@@ -571,7 +590,7 @@ function wireStudent(){
 }
 
 /* ---------------- Εκκίνηση ---------------- */
-handleRedirect().then(function(){ pushEntry(); render(); });
+handleRedirect().then(function(){ pushEntry(); render(); refreshLessonInfo(); });
 if("serviceWorker" in navigator){
   navigator.serviceWorker.register("sw.js").catch(function(){});
 }
